@@ -2,8 +2,8 @@
   "dataset_name": "SensorField-DAS",
   "version": "v1.0",
   "filename": "SensorField_DAS_v1.h5",
-  "availability": "public",
-  "download_url": "https://github.com/zhuchengyuan517/SensorField-DAS/releases/download/dataset-v1.0/SensorField_DAS_v1.h5",
+  "availability": "pending_upload",
+  "download_url": null,
   "total_records": 13806,
   "event_type_counts": {
     "background_noise": 5899,

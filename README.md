@@ -165,9 +165,9 @@ python -m unittest discover -s code/tests -p "test_*.py"
 
 ## HDF5 Release
 
-Download [SensorField_DAS_v1.h5](https://github.com/zhuchengyuan517/SensorField-DAS/releases/download/dataset-v1.0/SensorField_DAS_v1.h5) from GitHub Releases. See [Data Availability](data/README.md) for the checksum and download instructions.
+The HDF5 download is pending. See [Data Availability](data/README.md) for the file details and checksum.
 
-The released HDF5 stores source distances and valid radial labels for 3,427 records, including 1,470 human activity and 1,957 mechanical excavation records.
+The local HDF5 stores source distances and valid radial labels for 3,427 records, including 1,470 human activity and 1,957 mechanical excavation records.
 
 Build the paper-aligned SensorField-DAS package from the curated manifests:
 
