@@ -136,6 +136,30 @@ def main() -> int:
             if not payload:
                 errors.append(f"label map {map_name} is empty")
 
+        if handle.attrs.get("radial_label_source") == "source_filename_distance_m":
+            event_type = handle["/labels/event_type"][:]
+            distance_code = handle["/labels/distance_label"][:]
+            distance_value = handle["/labels/distance_value_m"][:]
+            has_distance = handle["/labels/has_distance_label"][:]
+            events = label_maps["event_type"]
+            radial = label_maps["distance_label"]
+            eligible = np.isin(event_type, [events["human_activity"], events["mechanical_excavation"]])
+            if not np.array_equal(has_distance, eligible):
+                errors.append("radial labels must cover exactly the human activity and mechanical excavation records")
+            expected_codes = np.select(
+                [
+                    (distance_value >= 0) & (distance_value <= 5),
+                    (distance_value > 5) & (distance_value <= 20),
+                    (distance_value > 20) & (distance_value <= 40),
+                ],
+                [radial["Alarm area"], radial["Tracking area"], radial["No-threat area"]],
+                default=radial["N/A"],
+            )
+            if not np.array_equal(distance_code, expected_codes) or not np.array_equal(
+                has_distance, expected_codes != radial["N/A"]
+            ) or not np.isnan(distance_value[~has_distance]).all():
+                errors.append("radial codes, distances (m), and availability flags disagree")
+
         splits_group = handle["/splits"]
 
         def validate_split_node(node: h5py.Group | h5py.Dataset, prefix: str) -> None:

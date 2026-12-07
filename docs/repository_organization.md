@@ -4,7 +4,7 @@ This document maps the local workspace to the definitions used in the current su
 
 ## Canonical Submission Scope
 
-The paper-facing benchmark is `converted_csv/MTL43`, with four event classes (`background`, `walking`, `excavator`, and `driving`) and a conditional three-class threat-location task for mechanical-excavation samples. The model uses aligned Raw, STF, and GAF views and the FAC, TAEF, and GCTI modules.
+The paper-facing benchmark is `converted_csv/MTL43`, with four event classes (`background`, `walking`, `excavator`, and `driving`) and a conditional three-class radial threat task for human activity and mechanical excavation. The model uses aligned Raw, STF, and GAF views and the FAC, TAEF, and GCTI modules.
 
 The canonical machine-readable description is `config/sensorfield_m3t_submission.yaml`. When a historical script default conflicts with that file, the YAML file records the current submission claim and the discrepancy must be resolved before a reproducibility release.
 
@@ -21,7 +21,7 @@ The canonical machine-readable description is `config/sensorfield_m3t_submission
 | Paper-aligned HDF5 builder | `code/data/build_dataset_release.py` |
 | Generated public dataset | `public_dataset_release/SensorField_DAS_v1.h5` |
 
-The earlier five-class PipeDAS scripts, MEDHTT/ImageFork branches, and obsolete plotting utilities have been removed from the publication repository. `SensorField_DAS_v1.h5` is the only paper-aligned local package; its binary is not yet hosted publicly.
+The earlier five-class PipeDAS scripts, MEDHTT/ImageFork branches, and obsolete plotting utilities have been removed from the publication repository. See [Data Availability](../data/README.md) for the HDF5 release and checksum.
 
 ## Model Code
 
@@ -42,7 +42,7 @@ The earlier five-class PipeDAS scripts, MEDHTT/ImageFork branches, and obsolete 
 - STF input: `1 x 224 x 224`.
 - GAF input: `1 x 224 x 224`.
 - Task 1: four-class event-type classification for every sample.
-- Task 2: alarm `(0, 5] m`, tracking `(5, 20] m`, or no-threat `(20, 40] m`, only for excavation samples with valid distance labels.
+- Task 2: alarm `[0, 5] m`, tracking `(5, 20] m`, or no-threat `(20, 40] m` for human activity and mechanical excavation samples with valid distance labels.
 - IID partition: `7:2:1`, grouped by source identifiers.
 - Generalization protocols: condition-disjoint region, soil, and acquisition splits.
 
@@ -52,7 +52,8 @@ The dataset descriptions and paper-facing configuration now follow the submissio
 
 The current executable path is aligned as follows:
 
-- Vehicle channels are independent records: 448 ten-channel source fields yield 4,480 vehicle records and 13,806 total records.
+- The local HDF5 contains radial annotations derived from source distances for 1,470 human activity and 1,957 mechanical excavation records.
+- The dataset contains 13,806 samples, including 4,480 vehicle-driving samples.
 - Paper-facing runners use 80 epochs, batch size 8, 16 anchors, perturbation probability 0.3, and representation-consistency weight 0.05.
 - GCTI implements the paper's query/key task-relation interaction and combines prediction consistency with stop-gradient representation consistency for the perturbed-view path; Task-2 terms are masked when distance labels are unavailable.
 - The HDF5 package and all IID, region-, soil-, and acquisition-level splits are source-group disjoint.

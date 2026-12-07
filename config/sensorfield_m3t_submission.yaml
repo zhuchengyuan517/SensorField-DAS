@@ -23,12 +23,9 @@ dataset:
   retained_source_channels:
     walking: 1
     excavator: 6
-    driving: 10
   released_record_channels:
     walking: 1
     excavator: 6
-    driving: 1
-  vehicle_record_unit: channel
   observation_window_seconds: 5
 
 preprocessing:
@@ -49,10 +46,10 @@ tasks:
     classes: [alarm, tracking, no_threat]
     executable_labels: ["Alarm area", "Tracking area", "No-threat area"]
     intervals_m:
-      alarm: "(0, 5]"
+      alarm: "[0, 5]"
       tracking: "(5, 20]"
       no_threat: "(20, 40]"
-    label_available_for: mechanical_excavation_with_valid_distance
+    label_available_for: human_activity_and_mechanical_excavation_with_valid_distance
     ignore_index: -1
 
 splits:

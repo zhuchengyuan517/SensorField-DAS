@@ -6,6 +6,7 @@ import hashlib
 import json
 import logging
 import math
+import re
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
@@ -34,8 +35,15 @@ FINE_EVENT_MAP = {
     "cutting": 6,
     "unknown": 7,
 }
+VALID_FINE_EVENTS_BY_SOURCE = {
+    "walking": {"walking", "striking", "hoeing", "unknown"},
+    "excavator": {"construction", "excavation", "cutting", "unknown"},
+    "background": {"N/A"},
+    "driving": {"N/A"},
+}
 DISTANCE_MAP = {"N/A": -1, "Alarm area": 0, "Tracking area": 1, "No-threat area": 2}
-DISTANCE_VALUE = {"Alarm area": 5.0, "Tracking area": 20.0, "No-threat area": 40.0}
+DISTANCE_BINS = ((5.0, "Alarm area"), (20.0, "Tracking area"), (40.0, "No-threat area"))
+SOURCE_DISTANCE_PATTERN = re.compile(r"(?:^|-)(?:管道)?(\d+(?:\.\d+)?)m(?=-|$)", re.IGNORECASE)
 SOIL_MAP = {"land": 0, "sand": 1, "stone": 2, "unknown": 3}
 BATCH_MAP = {"0715": "B001", "0716": "B002"}
 SPLIT_NAMES = ("train", "val", "test")
@@ -124,7 +132,7 @@ def load_source_rows(dataset_root: Path) -> list[dict[str, Any]]:
             merged[path] = {
                 "path": path,
                 "event_label": row["event_label"].strip(),
-                "distance_label": row.get("distance_label", "").strip(),
+                "fine_event": (row.get("fine_event") or "").strip(),
                 "iid_split": split,
             }
     event_order = {name: index for index, name in enumerate(EVENT_MAP)}
@@ -191,12 +199,21 @@ def parse_soil(filename: str) -> str:
     return matches[0] if len(matches) == 1 else "unknown"
 
 
-def parse_fine_event(event_label: str, filename: str) -> str:
+def parse_fine_event(event_label: str, filename: str, annotated_fine_event: str = "") -> str:
     lowered = filename.lower()
+    if annotated_fine_event:
+        label = "striking" if annotated_fine_event == "knocking" else annotated_fine_event
+        if label not in VALID_FINE_EVENTS_BY_SOURCE[event_label]:
+            raise ValueError(f"Invalid fine_event {annotated_fine_event!r} for {event_label}: {filename}")
+        return label
     if event_label == "walking":
+        # The benchmark groups this legacy export series under Walking.
+        if lowered.startswith("excavator_drive5m__") and "平行行驶" in filename:
+            return "walking"
         if "敲" in filename or "strik" in lowered or "knock" in lowered:
             return "striking"
-        if "锄" in filename or "hoe" in lowered or "chutou" in lowered:
+        # A hoe trial can contain both light strikes and heavy hoeing.
+        if "hoeing" in lowered:
             return "hoeing"
         if "行走" in filename or "walk" in lowered:
             return "walking"
@@ -210,6 +227,17 @@ def parse_fine_event(event_label: str, filename: str) -> str:
             return "construction"
         return "unknown"
     return "N/A"
+
+
+def parse_radial_label(event_label: str, filename: str) -> tuple[str, float]:
+    if event_label in {"walking", "excavator"}:
+        distances = SOURCE_DISTANCE_PATTERN.findall(Path(filename).stem)
+        if len(distances) == 1:
+            distance_m = float(distances[0])
+            for upper_bound, label in DISTANCE_BINS:
+                if distance_m <= upper_bound:
+                    return label, distance_m
+    return "N/A", math.nan
 
 
 def create_compressed_dataset(
@@ -275,6 +303,7 @@ def main() -> int:
         "observation_window_seconds": 5,
         "standardized_sampling_rate_hz": 2000,
         "anonymization_level": "public_release",
+        "radial_label_source": "source_filename_distance_m",
         "source_description": "Cross-regional distributed acoustic sensing records under multiple acquisition and soil conditions.",
         "public_release_note": (
             "Sensitive source paths, dates, locations, project identifiers, and physical zone identifiers "
@@ -373,10 +402,9 @@ def main() -> int:
             source_group_hash = sha256_text(path.stem)
             batch_id = parse_batch(path.name)
             soil = parse_soil(path.name)
-            fine_event = parse_fine_event(event_label, path.name)
-            distance_label = source["distance_label"] or "N/A"
-            distance_code = DISTANCE_MAP.get(distance_label, -1)
-            distance_value = DISTANCE_VALUE.get(distance_label, math.nan)
+            fine_event = parse_fine_event(event_label, path.name, source["fine_event"])
+            distance_label, distance_value = parse_radial_label(event_label, path.name)
+            distance_code = DISTANCE_MAP[distance_label]
             segment_key = (batch_id, soil, 2000)
             if segment_key not in segment_registry:
                 segment_registry[segment_key] = len(segment_registry)
@@ -522,6 +550,10 @@ def main() -> int:
         f"- Total records: {sample_count:,}\n"
         f"- Flattened float32 values: {flat_length:,}\n"
         f"- Event counts: `{json.dumps(dict(event_counts), ensure_ascii=False)}`\n"
+        f"- Fine event counts: `{json.dumps(dict(fine_counts), ensure_ascii=False)}`\n"
+        f"- Radial label counts: `{json.dumps(dict(distance_counts), ensure_ascii=False)}`\n"
+        "- Radial labels derive from source distances using [0, 5], (5, 20], and (20, 40] m.\n"
+        "- Walking includes a legacy series assigned to this class by benchmark convention. The source files describe excavator parallel driving.\n"
         f"- IID split counts: `{json.dumps(statistics['iid_split_counts'])}`\n"
         f"- Condition split counts: `{json.dumps(statistics['condition_split_counts'])}`\n"
         f"- Invalid records: {statistics['invalid_record_count']}\n"

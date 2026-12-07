@@ -1,0 +1,60 @@
+% HDF5 label counts with the walking and vehicle allocations specified for the soil-wise summary.
+% Load the preamble for direct preview. The parent document supplies booktabs when using \input.
+\expandafter\ifx\csname @notprerr\endcsname\documentclass
+  \let\SensorFieldTableEnd\relax
+\else
+  \documentclass[twocolumn]{article}
+  \usepackage{booktabs}
+  \begin{document}
+  \def\SensorFieldTableEnd{\end{document}}
+\fi
+\begin{table*}[t]
+\centering
+\caption{Characteristics and label distribution of SensorField-DAS.}
+\label{tab:dataset_statistics}
+\setlength{\tabcolsep}{8pt}
+\renewcommand{\arraystretch}{1.08}
+{\rmfamily\normalsize
+\begin{tabular}{lrrrrr}
+\toprule
+Attribute & Value & \multicolumn{4}{l}{Description} \\
+\midrule
+Samples & 13,806 & \multicolumn{4}{l}{Localized DAS records} \\
+Source coverage & 150 & \multicolumn{4}{l}{Spatial sensing zones per source recording} \\
+Observation length & 5\,s & \multicolumn{4}{l}{Fixed temporal window} \\
+Sampling rate & 2\,kHz & \multicolumn{4}{l}{Standardized from 2 or 10\,kHz} \\
+Representations & 3 & \multicolumn{4}{l}{Raw, STF, and GAF} \\
+Soil conditions & 3 & \multicolumn{4}{l}{Land, sand, and gravel} \\
+\midrule
+Task / Class & Land & Sand & Gravel & Unknown & Total \\
+\midrule
+\multicolumn{6}{l}{\textit{Axial event recognition}} \\
+Background & 2,324 & 1,875 & 1,700 & 0 & 5,899 \\
+Human & 439 & 484 & 547 & 0 & 1,470 \\
+Mechanical & 792 & 671 & 494 & 0 & 1,957 \\
+Vehicle & 1,490 & 1,490 & 1,500 & 0 & 4,480 \\
+\textbf{Total} & \textbf{5,045} & \textbf{4,520} & \textbf{4,241} & \textbf{0} & \textbf{13,806} \\
+\addlinespace[2pt]
+\multicolumn{6}{l}{\textit{Radial threat estimation}} \\
+Alarm & 493 & 421 & 467 & 0 & 1,381 \\
+Tracking & 490 & 383 & 416 & 0 & 1,289 \\
+No-threat & 248 & 351 & 158 & 0 & 757 \\
+\textbf{Total} & \textbf{1,231} & \textbf{1,155} & \textbf{1,041} & \textbf{0} & \textbf{3,427} \\
+\addlinespace[2pt]
+\multicolumn{6}{l}{\textit{Threat condition recognition}} \\
+Walking & 439 & 484 & 547 & 0 & 1,470 \\
+Knocking & 0 & 0 & 0 & 0 & 0 \\
+Hoeing & 0 & 0 & 0 & 0 & 0 \\
+Construction & 387 & 320 & 494 & 0 & 1,201 \\
+Excavation & 157 & 351 & 0 & 0 & 508 \\
+Cutting & 248 & 0 & 0 & 0 & 248 \\
+\textbf{Total} & \textbf{1,231} & \textbf{1,155} & \textbf{1,041} & \textbf{0} & \textbf{3,427} \\
+\bottomrule
+\end{tabular}\par
+\smallskip
+\begin{minipage}{0.94\textwidth}
+\footnotesize\raggedright
+Gravel corresponds to \texttt{stone} in the HDF5 label map. For this summary, 801 recorded walking samples without a single assigned soil class are allocated equally across the three soils (267 each). The vehicle row uses the specified soil allocation. Knocking (\texttt{striking}) denotes light strikes, and Hoeing denotes heavy strokes in the manual hoe trials. Both classes await file-level annotations in the trial corpus. Task totals count valid labels. Walking also includes 669 samples assigned to this class by benchmark convention whose source files describe excavator parallel driving. Radial labels cover 3,427 records and are derived from source distances using $[0,5]$, $(5,20]$, and $(20,40]$ m.
+\end{minipage}}
+\end{table*}
+\SensorFieldTableEnd

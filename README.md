@@ -21,11 +21,11 @@ The current benchmark is designed for multimodal and multi-task learning under b
 | Soil conditions | 3 |
 | Native sampling rates | 2 kHz and 10 kHz |
 | Raw sensing coverage | 150 spatial monitoring zones per source recording |
-| Retained spatial width | `C in {1, 6, 10}` |
+| Released spatial width | `C in {1, 6}` |
 | Observation window | 5 s per released record |
 | Standardized raw input | `1 x 10000` |
 | Modalities | Raw waveform, STF, and GAF |
-| Main tasks | Event-type classification and threat-location estimation |
+| Main tasks | Event-type classification and radial threat estimation |
 
 ## Dataset Composition
 
@@ -35,8 +35,6 @@ The current benchmark is designed for multimodal and multi-task learning under b
 - `human_activity`: 1,470
 - `mechanical_excavation`: 1,957
 - `vehicle_driving`: 4,480
-
-The 448 localized vehicle source files each contain 10 sensing channels. Each channel is released as one independent five-second record, yielding 4,480 vehicle records and 13,806 records in total.
 
 ### Fine-Grained Labels
 
@@ -52,15 +50,15 @@ Mechanical excavation:
 - `excavation`
 - `cutting`
 
-### Threat-Location Labels
+### Radial Threat Labels
 
-For mechanical excavation records, the benchmark further provides a three-level distance-aware threat label:
+The radial threat task covers human activity and mechanical excavation. Records with a valid source-to-fiber distance are assigned to one of three zones:
 
-- `alarm`: `(0, 5] m`
+- `alarm`: `[0, 5] m`
 - `tracking`: `(5, 20] m`
 - `no_threat`: `(20, 40] m`
 
-Task 2 is only defined for mechanical-excavation samples with a valid source-to-fiber distance. All other event types are masked from the Task-2 loss and evaluation; they are not assigned to the no-threat class.
+Background noise, vehicle driving, and records without a valid radial label are excluded from the Task-2 loss and evaluation. The `no_threat` class represents the `(20, 40] m` distance interval.
 
 ## Released Record Form
 
@@ -68,7 +66,6 @@ Each released record is a localized field sample represented as `X in R^(T x C)`
 
 - Human activity records retain 1 channel.
 - Mechanical excavation records retain 6 adjacent channels.
-- Vehicle source fields contain 10 adjacent channels; each channel is packaged as an independent `1 x 10000` record.
 - Background records are sampled with the same spatial width as their matched event configuration.
 
 For model benchmarking, all records correspond to a fixed 5-second observation window. Raw signals are standardized to 10,000 temporal points. STF and GAF views are constructed as single-channel maps and resized to `224 x 224`.
@@ -94,9 +91,9 @@ Four-way classification over:
 - mechanical excavation
 - vehicle driving
 
-### Task 2: Threat-Location Estimation
+### Task 2: Radial Threat Estimation
 
-Three-way classification for mechanical excavation samples:
+Three-way classification for human activity and mechanical excavation samples with valid radial labels:
 
 - alarm zone
 - tracking zone
@@ -168,7 +165,9 @@ python -m unittest discover -s code/tests -p "test_*.py"
 
 ## HDF5 Release
 
-The binary HDF5 dataset is not currently hosted in this repository, and no public download URL has been issued. See [Data Availability](data/README.md) for the current release status, verified local metadata, and the planned GitHub Release download method.
+Download [SensorField_DAS_v1.h5](https://github.com/zhuchengyuan517/SensorField-DAS/releases/download/dataset-v1.0/SensorField_DAS_v1.h5) from GitHub Releases. See [Data Availability](data/README.md) for the checksum and download instructions.
+
+The released HDF5 stores source distances and valid radial labels for 3,427 records, including 1,470 human activity and 1,957 mechanical excavation records.
 
 Build the paper-aligned SensorField-DAS package from the curated manifests:
 
@@ -199,4 +198,4 @@ If you use SensorField-DAS, please cite the associated SensorField-M3T paper and
 
 ## License
 
-License information will be added together with the final public release package.
+License terms are pending.

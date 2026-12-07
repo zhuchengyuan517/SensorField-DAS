@@ -34,28 +34,30 @@ Human activity labels:
 - `striking`
 - `hoeing`
 
+The `walking` label covers 1,470 records in the current HDF5. This includes 801 recorded walking samples and 669 records assigned to `walking` by benchmark convention whose source files describe excavator parallel driving.
+
 Mechanical excavation labels:
 
 - `construction`
 - `excavation`
 - `cutting`
 
-### 3.3 Threat-Location Labels
+### 3.3 Radial Threat Labels
 
-For mechanical excavation records, a three-level threat-location label is provided:
+The radial threat taxonomy applies to human activity and mechanical excavation records with a valid source-to-fiber distance:
 
-- `alarm`: `(0, 5] m`
+- `alarm`: `[0, 5] m`
 - `tracking`: `(5, 20] m`
 - `no_threat`: `(20, 40] m`
 
-These labels are only available for mechanical-excavation samples with a valid source-to-fiber distance. Background, human-activity, and vehicle-driving records are unlabeled for this task and are excluded from its loss and evaluation.
+Background noise, vehicle driving, and records with missing or invalid radial labels are excluded from radial training and evaluation. The `no_threat` class represents the `(20, 40] m` distance interval.
 
 ### 3.4 Acquisition Characteristics
 
 - Soil conditions: 3
 - Native sampling rates: 2 kHz and 10 kHz
 - Raw source coverage: 150 spatial monitoring zones per source recording
-- Retained released spatial widths: `1`, `6`, and `10` channels
+- Released spatial widths: `1` and `6` channels
 - Observation duration: 5 seconds per released record
 
 ## 4. Source Recordings and Preprocessing
@@ -64,7 +66,6 @@ Each original DAS source recording spans a long sensing field and therefore cont
 
 - Human activity retains 1 channel.
 - Mechanical excavation retains 6 adjacent channels.
-- Vehicle source fields retain 10 adjacent channels, which are released as 10 independent single-channel records.
 - Background samples are taken from non-event regions using the same spatial width as the matched event configuration.
 
 The released record is represented as `X in R^(T x C)`, where `T` is the temporal length and `C` is the retained spatial width. This organization reduces redundant field observations while preserving localized spatial structure.
@@ -101,9 +102,9 @@ The first task is a four-way event classification problem over:
 - mechanical excavation
 - vehicle driving
 
-### 7.2 Task 2: Threat-Location Estimation
+### 7.2 Task 2: Radial Threat Estimation
 
-The second task is a three-way threat-location classification problem defined for mechanical excavation samples:
+The second task classifies human activity and mechanical excavation records into three radial zones using the valid labels defined in Section 3.3:
 
 - alarm zone
 - tracking zone
@@ -159,10 +160,9 @@ SensorField-DAS is intended for research on:
 Users should keep several limitations in mind:
 
 - The released benchmark is a structured and localized field dataset, not a dump of untouched full-length raw recordings.
-- Threat-location labels are defined for mechanical excavation and are not uniformly applicable to every event category.
+- Radial labels are derived from the distances recorded in the source filenames. The task covers 1,470 human activity and 1,957 mechanical excavation records in `SensorField_DAS_v1.h5`.
 - Some condition-disjoint evaluations may produce class-imbalance effects or missing-class cases for certain metrics.
 - Benchmark-ready inputs are standardized for comparability and may differ from the native raw acquisition format used in deployment.
-- Vehicle samples are channel-level records: 448 localized ten-channel source fields produce 4,480 independent records.
 - Historical experiment outputs may predate the finalized submission defaults; new runs should use `config/sensorfield_m3t_submission.yaml`.
 
 ## 12. Repository Documentation
@@ -179,4 +179,4 @@ If you use SensorField-DAS in academic work, please cite the associated SensorFi
 
 ## 14. License
 
-The final license statement should be added together with the public dataset release package.
+License terms are pending.
